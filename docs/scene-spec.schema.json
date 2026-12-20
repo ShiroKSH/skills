@@ -56,7 +56,7 @@
           "$ref": "#/$defs/vector3Array",
           "default": [256, 64, 256]
         },
-        "seed": { "type": "integer" },
+        "seed": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 },
         "heightNoise": { "type": "number", "minimum": 0, "maximum": 1 },
         "water": { "type": "boolean" },
         "caves": { "type": "boolean" },
@@ -342,7 +342,7 @@
       "additionalProperties": false,
       "properties": {
         "name": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "order": { "type": "integer", "minimum": 0 },
+        "order": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
         "kind": {
           "type": "string",
           "enum": ["surface", "interior", "underground", "sky", "dungeon", "arena", "custom"],
@@ -485,7 +485,7 @@
           "type": "array",
           "items": {
             "oneOf": [
-              { "type": "integer", "exclusiveMinimum": 0 },
+              { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
               { "type": "string", "pattern": "^\\d+$" }
             ]
           },

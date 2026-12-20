@@ -43,7 +43,7 @@ export const sceneInstanceSchema = z.object({
   className: z.string().min(1),
   name: shortName,
   parentPath: z.string().min(1).default("$MAP_ROOT"),
-  properties: z.record(propertyValueSchema).default({})
+  properties: z.record(z.string(), propertyValueSchema).default({})
 });
 
 export const sceneScriptSchema = z.object({
@@ -51,13 +51,11 @@ export const sceneScriptSchema = z.object({
   source: z.string().max(200_000)
 });
 
-export const sceneCodegenSchema = z
-  .object({
-    target: z.enum(["studio", "rojo", "both"]).default("studio"),
-    rojoRoot: z.string().min(1).max(260).default("generated/rojo"),
-    projectName: z.string().min(1).max(80).optional()
-  })
-  .default({ target: "studio", rojoRoot: "generated/rojo" });
+export const sceneCodegenSchema = z.object({
+  target: z.enum(["studio", "rojo", "both"]).default("studio"),
+  rojoRoot: z.string().min(1).max(260).default("generated/rojo"),
+  projectName: z.string().min(1).max(80).optional()
+});
 
 export const sceneZoneSchema = z.object({
   name: shortName,

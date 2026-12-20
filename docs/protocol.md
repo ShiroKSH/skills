@@ -109,6 +109,8 @@ Edit the returned spec, then dry-run it with `map_apply_scene_spec`. Inspect the
 
 ## SceneSpec build flow
 
+Use safe integers from -9007199254740991 through 9007199254740991 for terrain seeds, including `terrain_generate.seed`. Level order must be a nonnegative safe integer. For larger IDs in `assetPolicy.allowedAssetIds`, send decimal strings to preserve every digit.
+
 1. Convert the prompt into a SceneSpec with `mapName`, `rootPath`, terrain, zones, instances, `functionalObjects`, and optional scripts.
 2. Use `Workspace/MapDrafts` for new maps.
 3. Set `layout.grounding` for placed maps. Default `mode=raycast` samples the current Workspace surface; `mode=manual` uses `groundY`; `mode=none` is only for intentional sky/void maps.

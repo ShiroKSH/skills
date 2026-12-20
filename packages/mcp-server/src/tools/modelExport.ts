@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { StudioBridge } from "../protocol.js";
+import { toolInput } from "../schema/toolInput.js";
 import { writePrivateArtifact } from "./privateArtifacts.js";
 
 export async function saveModelExport(result: unknown, directory = resolve("generated", "exports")) {
@@ -24,7 +25,7 @@ export async function saveModelExport(result: unknown, directory = resolve("gene
 export function registerModelExportTool(server: McpServer, bridge: StudioBridge) {
   server.registerTool("studio_export_model", {
     description: "Save a managed build root as a private local binary Roblox model under generated/exports.",
-    inputSchema: { rootPath: z.string().min(1) }
+    inputSchema: toolInput({ rootPath: z.string().min(1) })
   }, async (args) => {
     const result = await bridge.sendCommand("studio_export_model", args, 60_000);
     const artifact = await saveModelExport(result);

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { StudioBridge } from "../protocol.js";
+import { toolInput } from "../schema/toolInput.js";
 import { writePrivateArtifact } from "./privateArtifacts.js";
 
 export async function saveViewportCapture(result: unknown, directory = resolve("generated", "captures")) {
@@ -27,10 +28,10 @@ export async function saveViewportCapture(result: unknown, directory = resolve("
 export function registerViewportCaptureTool(server: McpServer, bridge: StudioBridge) {
   server.registerTool("studio_capture_viewport", {
     description: "Capture only the Roblox 3D viewport as a private local PNG without desktop or Studio panels. Never opens a permission prompt.",
-    inputSchema: {
+    inputSchema: toolInput({
       width: z.number().int().min(1).max(4096).optional(),
       height: z.number().int().min(1).max(4096).optional()
-    }
+    })
   }, async (args) => {
     const result = await bridge.sendCommand("studio_capture_viewport", args, 25_000);
     if (typeof result === "object" && result && "ok" in result && result.ok === false) {

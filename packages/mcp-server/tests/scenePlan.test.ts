@@ -20,6 +20,25 @@ const config: BridgeConfig = {
 };
 
 describe("SceneSpec planning", () => {
+  it("only fills in codegen defaults when the scene requests codegen", () => {
+    const scene = { mapName: "Pier", style: "modern" };
+    expect(parseSceneSpec(scene)).not.toHaveProperty("codegen");
+    expect(parseSceneSpec({ ...scene, codegen: {} }).codegen).toEqual({
+      target: "studio", rojoRoot: "generated/rojo"
+    });
+  });
+
+  it("validates serialized values under arbitrary property names", () => {
+    const scene = { mapName: "Pier", style: "modern" };
+    const part = { className: "Part", name: "Deck" };
+    const properties = { Anchored: true, Size: { type: "Vector3", value: [6, 1, 8] } };
+    const spec = parseSceneSpec({ ...scene, instances: [{ ...part, properties }] });
+    expect(spec.instances[0].properties).toEqual(properties);
+    expect(() => parseSceneSpec({
+      ...scene, instances: [{ ...part, properties: { Size: { type: "Vector3", value: [6, 1] } } }]
+    })).toThrow();
+  });
+
   it("accepts a minimal obby spec and plans Workspace/MapDrafts output", () => {
     const spec = parseSceneSpec({
       mapName: "Simple Obby",
@@ -52,6 +71,16 @@ describe("SceneSpec planning", () => {
     expect(plan.targetRoot).toBe("Workspace/MapDrafts/Simple Obby_<timestamp>");
     expect(plan.objectCount).toBe(4);
     expect(plan.servicesTouched).toContain("Workspace");
+  });
+
+  it("preserves large asset IDs as decimal strings and rejects unsafe numeric IDs", () => {
+    const scene = { mapName: "Pier", style: "modern" };
+    const allowedAssetIds = [Number.MAX_SAFE_INTEGER, "9007199254740993"];
+    expect(parseSceneSpec({ ...scene, assetPolicy: { allowedAssetIds } }).assetPolicy?.allowedAssetIds)
+      .toEqual(allowedAssetIds);
+    expect(() => parseSceneSpec({
+      ...scene, assetPolicy: { allowedAssetIds: [Number.MAX_SAFE_INTEGER + 1] }
+    })).toThrow();
   });
 
   it("keeps legacy safe roots allowed", () => {

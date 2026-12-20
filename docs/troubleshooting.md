@@ -1,5 +1,9 @@
 # Troubleshooting
 
+## No Roblox Studio Bridge button after installing v0.2.3
+
+The v0.2.3 model shipped with an empty entry Script. Build from the fixed source with `npm run install:plugin` or install a newer model, then restart Studio. The toolbar should appear before you connect to the server.
+
 ## `studio_ping` says offline
 
 - Start Roblox Studio.
@@ -45,4 +49,4 @@ Install Rojo from https://rojo.space or use any existing local Rojo install, the
 rojo build plugin/plugin.project.json -o dist/RobloxStudioBridge.rbxm
 ```
 
-Manual fallback: create a local Studio plugin script from `plugin/src/init.lua` and include the `Bridge` ModuleScripts as children.
+Manual fallback: create a local Studio plugin Script from `plugin/src/init.server.lua` and put the ModuleScripts in a child folder named `Bridge`.

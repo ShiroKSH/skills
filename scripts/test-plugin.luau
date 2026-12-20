@@ -21,7 +21,12 @@ roblox.implementMethod("HttpService", "RequestAsync", function(_, options)
 	return requestHandler(options)
 end)
 
-local pluginModel = roblox.deserializeModel(fs.readFile("dist/RobloxStudioBridge.rbxm"))[1]
+local roots = roblox.deserializeModel(fs.readFile("dist/RobloxStudioBridge.rbxm"))
+local pluginModel = roots[1]
+assert(#roots == 1 and pluginModel.ClassName == "Script" and pluginModel.Name == "RobloxStudioBridge",
+	"Expected one RobloxStudioBridge entry Script")
+assert(pluginModel.Source:match("%S"), "The packaged plugin has an empty entry Script")
+assert(pluginModel.Source == fs.readFile("plugin/src/init.server.lua"), "Packaged entry Script differs from source")
 local pluginSources = pluginModel:GetDescendants()
 table.insert(pluginSources, pluginModel)
 for _, object in ipairs(pluginSources) do

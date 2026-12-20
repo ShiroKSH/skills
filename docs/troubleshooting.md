@@ -2,7 +2,7 @@
 
 ## No Roblox Studio Bridge button after installing v0.2.3
 
-The v0.2.3 model shipped with an empty entry Script. Build from the fixed source with `npm run install:plugin` or install a newer model, then restart Studio. The toolbar should appear before you connect to the server.
+The v0.2.3 model shipped with an empty entry Script. Replace it with [the latest model](https://github.com/ShiroKSH/skills/releases/latest/download/RobloxStudioBridge.rbxm) (v0.2.4 or later), then restart Studio. The toolbar should appear before you connect to the server.
 
 ## `studio_ping` says offline
 

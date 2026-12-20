@@ -55,7 +55,7 @@ Requirements: Node.js 20 or newer and Roblox Studio.
 
 ## Install the Studio plugin
 
-Skip the v0.2.3 download. Its [empty entry Script](https://github.com/ShiroKSH/skills/issues/29) prevents the toolbar from loading. For unreleased features such as Map builder, build the plugin and run the MCP server from the same checkout.
+If you installed v0.2.3 and [the toolbar is missing](https://github.com/ShiroKSH/skills/issues/29), replace the old model with v0.2.4 or later. Use the same version of the MCP server for `map_get_starter`.
 
 Download [RobloxStudioBridge.rbxm from the latest release](https://github.com/ShiroKSH/skills/releases/latest/download/RobloxStudioBridge.rbxm) and put it in `%LOCALAPPDATA%\Roblox\Plugins` on Windows or `~/Documents/Roblox/Plugins` on macOS. Restart Studio after installing or updating it.
 

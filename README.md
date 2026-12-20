@@ -71,10 +71,24 @@ The command builds `dist/RobloxStudioBridge.rbxm` with Rojo and copies it into t
 
 Manual fallback: run `npm run build:plugin`, then copy the `.rbxm` file into `%LOCALAPPDATA%\Roblox\Plugins` on Windows or `~/Documents/Roblox/Plugins` on macOS.
 
+## Start a map in Studio
+
+Open Plugins > Studio Bridge > Map builder. The builder works without a server or token.
+
+| Starter | Footprint in studs | Layout |
+| --- | --- | --- |
+| Sky Run | 26 x 86 | Six rising platforms between a launch pad and a finish gate |
+| Arena | 80 x 72 | Two spawns, side cover, stairs and an overhead crossing |
+| Harbor | 84 x 76 | A pier, market stalls and a striped lighthouse |
+
+Choose a layout and rotate the 3D preview in 90° steps. Enter the center X and Z and the height of the base, or point the Studio camera at a flat surface and select `Use view center`. The preview stays outside Workspace.
+
+Select `Build in MapDrafts` to place the map, check its geometry and frame it in the editor. The panel refuses occupied space, play mode and unavailable Undo recording. Check the Connection tab's Activity log for geometry issues. Studio Undo removes the build in one step.
+
 ## Connect Studio
 
 1. Enable HTTP requests for the place.
-2. Open the `Roblox Studio Bridge` plugin panel.
+2. Open `Studio Bridge` and select `Connection`.
 3. Keep host `127.0.0.1` and port `3765`.
 4. Paste the token printed by the MCP server and select `Connect`.
 5. Run `studio_ping` from the agent.
@@ -100,7 +114,7 @@ The full MCP tool list and protocol are documented in [docs/protocol.md](docs/pr
 ## Map workflow
 
 1. Run `studio_ping` and inspect the relevant place hierarchy.
-2. Build a SceneSpec rooted at `Workspace/MapDrafts`.
+2. Build a SceneSpec rooted at `Workspace/MapDrafts` or request an editable template with `map_get_starter`.
 3. Run `map_apply_scene_spec` with `dryRun=true`.
 4. Review the target root, object count, touched services, scripts, filesystem writes, terrain, and risks.
 5. Apply with `dryRun=false`.
@@ -108,7 +122,7 @@ The full MCP tool list and protocol are documented in [docs/protocol.md](docs/pr
 7. Run `map_readiness_check` for playable builds.
 8. Inspect several camera angles, playtest interactions, read Studio output, and patch concrete failures.
 
-Start with [examples/simple-obby.scene.json](examples/simple-obby.scene.json) for a minimal spec or [examples/vertical-bazaar.scene.json](examples/vertical-bazaar.scene.json) for a layered map. Every apply writes a filesystem manifest under `logs/manifests/` and a `SceneManifest` value under the generated map root.
+Start with [examples/simple-obby.scene.json](examples/simple-obby.scene.json) for a minimal spec or [examples/vertical-bazaar.scene.json](examples/vertical-bazaar.scene.json) for a layered map. Each draft includes a `SceneManifest` value under its root. The MCP tool `map_apply_scene_spec` also writes a filesystem manifest under `logs/manifests/`.
 
 ## Gameplay Example
 

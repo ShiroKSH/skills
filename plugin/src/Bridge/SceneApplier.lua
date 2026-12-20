@@ -1140,7 +1140,13 @@ function SceneApplier.apply(sceneSpec, dryRun)
 	end
 
 	local generatedRoot = InstanceSerializer.ensureFolder(sceneSpec.rootPath or Safety.GeneratedRoot)
-	local mapRootName = ("%s_%s"):format(Safety.safeMapName(sceneSpec.mapName), timestamp())
+	local baseName = ("%s_%s"):format(Safety.safeMapName(sceneSpec.mapName), timestamp())
+	local mapRootName = baseName
+	local suffix = 2
+	while generatedRoot:FindFirstChild(mapRootName) do
+		mapRootName = ("%s_%d"):format(baseName, suffix)
+		suffix += 1
+	end
 	local mapRoot = Instance.new("Folder")
 	mapRoot.Name = mapRootName
 	mapRoot:SetAttribute("BridgeManaged", true)

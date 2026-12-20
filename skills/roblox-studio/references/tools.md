@@ -6,6 +6,7 @@ Read this file when choosing tools, repairing a map, or diagnosing a failed buil
 | --- | --- | --- |
 | Confirm connection | `studio_ping` | First call in every session. |
 | Inspect hierarchy | `studio_get_tree`, `studio_find_instances`, `studio_get_properties` | Read narrowly before editing. |
+| Start from a layout | `map_get_starter` | Request Sky Run, Arena or Harbor. Inspect placement and dry-run the edited SceneSpec before applying. |
 | Build a full map | `map_apply_scene_spec` | Dry run, review, apply, validate. |
 | Build a graybox | `map_create_blockout` | Validate traversal before styling. |
 | Repair generated content | `studio_patch_instances` | Batch related operations; use exact paths. |

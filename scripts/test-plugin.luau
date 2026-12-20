@@ -78,6 +78,7 @@ local function fixture()
 					Enum = roblox.Enum,
 					UDim2 = roblox.UDim2,
 					UDim = roblox.UDim,
+					OverlapParams = { new = function() return {} end },
 				},
 			})()
 		end
@@ -164,6 +165,96 @@ test("grounding CFrame parts preserves rotation and oriented bottom height", fun
 	assert(math.abs(ramp.CFrame.Position.Y - halfHeight - 17.1) < 0.001)
 	assert((ramp.CFrame.RightVector - rotation.RightVector).Magnitude < 0.001)
 	assert(math.abs(ramp.CFrame.Position.X - 9) < 0.001)
+end)
+
+test("starter previews stay out of Workspace and match each placed rotation", function()
+	local f = fixture()
+	local starters = f.load("MapStarters")
+	local applier = f.load("SceneApplier")
+	local resolve = f.load("InstanceSerializer").resolve
+	local router = f.load("CommandRouter").new({ GetSetting = function() return false end }, { log = function() end })
+	local paths = {}
+	for index, template in ipairs(starters.templates) do
+		for turns = 0, 3 do
+			local center = roblox.Vector3.new(index * 120, 8, turns * 120)
+			local before = #f.game:GetService("Workspace"):GetDescendants()
+			local plan = starters.plan(template, turns, center)
+			local preview = starters.preview(plan)
+			local spec = router:handle("map_get_starter", {
+				template = template.name, rotation = turns * 90, origin = { center.X, center.Y, center.Z },
+			})
+			assert(spec.rootPath == "Workspace/MapDrafts" and not spec.scripts and not spec.terrain)
+			assert(#preview:GetChildren() == plan.partCount)
+			assert(#f.game:GetService("Workspace"):GetDescendants() == before)
+			local result = applier.apply(spec, false)
+			assert(not paths[result.mapRootPath], "Repeated builds must have unique paths")
+			paths[result.mapRootPath] = true
+			local root = resolve(result.mapRootPath)
+			local parts = 0
+			for _, object in ipairs(root:GetDescendants()) do
+				if object:IsA("BasePart") then
+					parts += 1
+					local sample = preview:FindFirstChild(object.Name)
+					assert(sample and object.Anchored and object.Parent:IsA("Model"))
+					assert(sample.Size == object.Size and sample.Color == object.Color and sample.Material == object.Material)
+					if object:IsA("SpawnLocation") then
+						assert(sample.CFrame == object.CFrame)
+					else
+						assert(sample.Position == object.Position)
+					end
+				end
+			end
+			assert(parts == plan.partCount)
+			local validation = applier.validate({ rootPath = result.mapRootPath, strictGeometry = false })
+			assert(validation.ok and validation.spawnCount == (template.name == "Arena" and 2 or 1))
+			preview:Destroy()
+		end
+	end
+end)
+
+test("starter bounds rotate exactly and invalid requests never create a draft", function()
+	local f = fixture()
+	local starters = f.load("MapStarters")
+	local origin = roblox.Vector3.new(12, 0, -20)
+	local first = starters.plan(starters.templates[1], 0, origin)
+	local turned = starters.plan(starters.templates[1], 1, origin)
+	assert(turned.size.X == first.size.Z and turned.size.Z == first.size.X)
+	assert(turned.center.Y == turned.size.Y / 2)
+	for _, args in ipairs({
+		{ template = "Unknown", rotation = 0, origin = { 0, 0, 0 } },
+		{ template = "Arena", rotation = 45, origin = { 0, 0, 0 } },
+		{ template = "Harbor", rotation = 90, origin = { 1, 2 } },
+		{ template = "Sky Run", rotation = 0, origin = { 0, 0, 10001 } },
+		{ template = "Sky Run", rotation = 0, origin = { math.huge, 0, 0 } },
+	}) do
+		assert(not pcall(starters.getSpec, args))
+	end
+	assert(not f.game:GetService("Workspace"):FindFirstChild("MapDrafts"))
+end)
+
+test("the map panel refuses play mode, occupied space and a busy Undo recording before editing", function()
+	local f = fixture()
+	local router = f.load("CommandRouter")
+	local starters = f.load("MapStarters")
+	local plan = starters.plan(starters.templates[2], 1, roblox.Vector3.new(70, 0, 40))
+	local editing, occupied = false, true
+	roblox.implementMethod("RunService", "IsEdit", function() return editing end)
+	roblox.implementMethod("Workspace", "GetPartBoundsInBox", function(_, frame, size, params)
+		assert(frame.Position == plan.center and params.MaxParts == 1)
+		assert((size - plan.size).Magnitude < 0.05)
+		return occupied and { { Name = "ExistingBuild" } } or {}
+	end)
+	roblox.implementMethod("ChangeHistoryService", "TryBeginRecording", function() return nil end)
+	local function blocked(reason)
+		local ok, err = pcall(router.buildStarter, router, plan)
+		assert(not ok and tostring(err):find(reason, 1, true), tostring(err))
+		assert(not f.game:GetService("Workspace"):FindFirstChild("MapDrafts"))
+	end
+	blocked("playtest")
+	editing = true
+	blocked("occupied")
+	occupied = false
+	blocked("Undo is busy")
 end)
 
 local function transportFixture()

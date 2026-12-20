@@ -135,7 +135,7 @@ function CommandRouter:handle(name, args)
 
 	if name == "studio_ping" then
 		return {
-			pluginVersion = "0.2.3",
+			pluginVersion = "0.2.4",
 			placeName = game.Name,
 			placeId = game.PlaceId,
 			status = "Connected",

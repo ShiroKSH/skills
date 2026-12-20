@@ -59,7 +59,7 @@ function Ui.new(plugin, toolbarButton)
 	self.undoCallbacks = {}
 	local info = DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Right, false, false, 360, 520, 280, 410)
 	self.widget = plugin:CreateDockWidgetPluginGui("RobloxStudioBridge", info)
-	self.widget.Title = "Roblox Studio Bridge 0.2.3"
+	self.widget.Title = "Roblox Studio Bridge 0.2.4"
 
 	self.root = Instance.new("Frame")
 	self.root.Name = "Root"

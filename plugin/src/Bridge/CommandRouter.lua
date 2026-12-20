@@ -25,9 +25,17 @@ local function withRecording(name, callback, requireRecording)
 	local ok, result = pcall(callback)
 
 	if began and recording then
-		pcall(function()
+		local finished = pcall(function()
 			ChangeHistoryService:FinishRecording(recording, ok and Enum.FinishRecordingOperation.Commit or Enum.FinishRecordingOperation.Cancel)
 		end)
+		if requireRecording and not finished then
+			if ok then
+				pcall(function()
+					ChangeHistoryService:FinishRecording(recording, Enum.FinishRecordingOperation.Cancel)
+				end)
+			end
+			error("Undo recording failed. Check MapDrafts for leftover parts before saving.", 0)
+		end
 	else
 		pcall(function()
 			ChangeHistoryService:SetWaypoint(name)
@@ -220,6 +228,7 @@ function CommandRouter:buildStarter(plan)
 	if not game:GetService("RunService"):IsEdit() then
 		error("Stop the playtest before building a map.", 0)
 	end
+	local draft = SceneApplier.apply(plan.spec, true)
 	local params = OverlapParams.new()
 	params.MaxParts = 1
 	-- Leave the supporting surface outside the query when the base sits flush on it.
@@ -227,7 +236,7 @@ function CommandRouter:buildStarter(plan)
 	if occupied[1] then
 		error("Space occupied. Move the center or raise the base.", 0)
 	end
-	return withRecording("Build " .. plan.spec.mapName, function()
+	return withRecording("Build " .. draft.mapName, function()
 		local result = SceneApplier.apply(plan.spec, false)
 		result.validation = SceneApplier.validate({ rootPath = result.mapRootPath, strictGeometry = true })
 		return result

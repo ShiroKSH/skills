@@ -35,7 +35,7 @@ for _, object in ipairs(pluginSources) do
 	end
 end
 
-local function fixture()
+local function fixture(fixedTime)
 	local game = roblox.Instance.new("DataModel")
 	game.PlaceId = 0
 	local modules = {}
@@ -63,6 +63,7 @@ local function fixture()
 					script = module,
 					require = loadModule,
 					task = tasks,
+					os = if fixedTime then { date = function(format) return os.date(format, fixedTime) end } else os,
 					settings = function() return { Studio = {} } end,
 					DateTime = {
 						now = function() return { UnixTimestampMillis = datetime.now().unixTimestampMillis } end,
@@ -168,12 +169,11 @@ test("grounding CFrame parts preserves rotation and oriented bottom height", fun
 end)
 
 test("starter previews stay out of Workspace and match each placed rotation", function()
-	local f = fixture()
+	local f = fixture(946684800)
 	local starters = f.load("MapStarters")
 	local applier = f.load("SceneApplier")
 	local resolve = f.load("InstanceSerializer").resolve
 	local router = f.load("CommandRouter").new({ GetSetting = function() return false end }, { log = function() end })
-	local paths = {}
 	for index, template in ipairs(starters.templates) do
 		for turns = 0, 3 do
 			local center = roblox.Vector3.new(index * 120, 8, turns * 120)
@@ -187,10 +187,11 @@ test("starter previews stay out of Workspace and match each placed rotation", fu
 			assert(#preview:GetChildren() == plan.partCount)
 			assert(#f.game:GetService("Workspace"):GetDescendants() == before)
 			local result = applier.apply(spec, false)
-			assert(not paths[result.mapRootPath], "Repeated builds must have unique paths")
-			paths[result.mapRootPath] = true
+			local suffix = turns == 0 and "" or "_" .. (turns + 1)
+			assert(result.mapRootPath == "Workspace/MapDrafts/" .. template.name .. "_20000101T000000Z" .. suffix)
 			local root = resolve(result.mapRootPath)
 			local parts = 0
+			local minimum, maximum
 			for _, object in ipairs(root:GetDescendants()) do
 				if object:IsA("BasePart") then
 					parts += 1
@@ -202,9 +203,20 @@ test("starter previews stay out of Workspace and match each placed rotation", fu
 					else
 						assert(sample.Position == object.Position)
 					end
+					local position = object:IsA("SpawnLocation") and object.CFrame.Position or object.Position
+					local low, high = position - object.Size / 2, position + object.Size / 2
+					minimum = if minimum then minimum:Min(low) else low
+					maximum = if maximum then maximum:Max(high) else high
 				end
 			end
 			assert(parts == plan.partCount)
+			assert((minimum.X + maximum.X) / 2 == center.X and (minimum.Z + maximum.Z) / 2 == center.Z)
+			assert(minimum.Y == center.Y)
+			if template.name == "Harbor" then
+				local offsets = { { 32, -29 }, { -29, -32 }, { -32, 29 }, { 29, 32 } }
+				local expected = offsets[turns + 1]
+				assert(root.Lighthouse.LighthouseCap.Position == center + roblox.Vector3.new(expected[1], 34, expected[2]))
+			end
 			local validation = applier.validate({ rootPath = result.mapRootPath, strictGeometry = false })
 			assert(validation.ok and validation.spawnCount == (template.name == "Arena" and 2 or 1))
 			preview:Destroy()
@@ -232,19 +244,24 @@ test("starter bounds rotate exactly and invalid requests never create a draft", 
 	assert(not f.game:GetService("Workspace"):FindFirstChild("MapDrafts"))
 end)
 
-test("the map panel refuses play mode, occupied space and a busy Undo recording before editing", function()
+test("the panel checks placement, dry-runs the translated spec and handles Undo failures", function()
 	local f = fixture()
 	local router = f.load("CommandRouter")
 	local starters = f.load("MapStarters")
 	local plan = starters.plan(starters.templates[2], 1, roblox.Vector3.new(70, 0, 40))
-	local editing, occupied = false, true
+	local editing, occupied, busy = false, true, true
+	local calls = {}
 	roblox.implementMethod("RunService", "IsEdit", function() return editing end)
 	roblox.implementMethod("Workspace", "GetPartBoundsInBox", function(_, frame, size, params)
 		assert(frame.Position == plan.center and params.MaxParts == 1)
 		assert((size - plan.size).Magnitude < 0.05)
 		return occupied and { { Name = "ExistingBuild" } } or {}
 	end)
-	roblox.implementMethod("ChangeHistoryService", "TryBeginRecording", function() return nil end)
+	roblox.implementMethod("ChangeHistoryService", "TryBeginRecording", function()
+		if busy then return nil end
+		table.insert(calls, "begin")
+		return "test-build"
+	end)
 	local function blocked(reason)
 		local ok, err = pcall(router.buildStarter, router, plan)
 		assert(not ok and tostring(err):find(reason, 1, true), tostring(err))
@@ -255,6 +272,29 @@ test("the map panel refuses play mode, occupied space and a busy Undo recording 
 	blocked("occupied")
 	occupied = false
 	blocked("Undo is busy")
+	busy = false
+	local applier = f.load("SceneApplier")
+	roblox.implementMethod("ChangeHistoryService", "FinishRecording", function(_, recording, operation)
+		assert(recording == "test-build")
+		table.insert(calls, operation.Name)
+		if operation == roblox.Enum.FinishRecordingOperation.Commit then error("Commit rejected") end
+	end)
+	local apply = applier.apply
+	local reject = true
+	applier.apply = function(spec, dryRun)
+		assert(spec == plan.spec)
+		table.insert(calls, dryRun and "dry" or "apply")
+		if reject then error("Invalid draft") end
+		return apply(spec, dryRun)
+	end
+	applier.validate = function() return { ok = true } end
+	blocked("Invalid draft")
+	assert(table.concat(calls, ",") == "dry")
+	reject = false
+	table.clear(calls)
+	local ok, err = pcall(router.buildStarter, router, plan)
+	assert(not ok and tostring(err):find("Undo recording failed", 1, true), tostring(err))
+	assert(table.concat(calls, ",") == "dry,begin,apply,Commit,Cancel", table.concat(calls, ","))
 end)
 
 local function transportFixture()

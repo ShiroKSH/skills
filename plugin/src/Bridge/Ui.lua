@@ -1,6 +1,5 @@
 local Studio = settings().Studio
 local MapStarters = require(script.Parent.MapStarters)
-local SceneApplier = require(script.Parent.SceneApplier)
 
 local Ui = {}
 Ui.__index = Ui
@@ -241,13 +240,12 @@ function Ui:setupMaps(page)
 			button:SetAttribute("SelectedTab", index == selected)
 		end
 		plan = MapStarters.plan(MapStarters.templates[selected], turns, Vector3.zero)
-		local draft = SceneApplier.apply(plan.spec, true)
 		if preview then preview:Destroy() end
 		preview = MapStarters.preview(plan)
 		preview.Parent = viewport
 		frameMap(camera, viewport.AbsoluteSize, plan)
 		summary.Text = ("%d x %d studs, %d parts, %d°"):format(plan.size.X, plan.size.Z, plan.partCount, turns * 90)
-		feedback.Text = "Preview only. Build " .. draft.mapName .. " on a clear, flat surface."
+		feedback.Text = "Preview only. Build " .. plan.spec.mapName .. " on a clear, flat surface."
 		self:applyTheme()
 	end
 	for index, template in ipairs(MapStarters.templates) do

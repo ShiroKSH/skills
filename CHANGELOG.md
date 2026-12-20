@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.2.5 - Unreleased
+
 ## 0.2.4 - 2026-12-20
 
 - Preview, rotate and build Sky Run, Arena and Harbor in Studio with one Undo step, or request their editable SceneSpecs through `map_get_starter`. Repeated builds get distinct paths even within the same second.

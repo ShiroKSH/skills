@@ -6,7 +6,7 @@ local toolbar = plugin:CreateToolbar("Roblox Studio Bridge")
 local button = toolbar:CreateButton(
 	"Roblox Studio Bridge",
 	"Open Roblox Studio Bridge",
-	"rbxasset://textures/StudioSharedUI/RobloxLogo.png"
+	"rbxasset://textures/StudioSharedUI/places.png"
 )
 
 local ui = Ui.new(plugin, button)

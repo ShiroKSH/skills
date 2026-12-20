@@ -4,6 +4,7 @@ local CollectionService = game:GetService("CollectionService")
 local InstanceSerializer = require(script.Parent.InstanceSerializer)
 local Safety = require(script.Parent.Safety)
 local SceneApplier = require(script.Parent.SceneApplier)
+local MapStarters = require(script.Parent.MapStarters)
 local TerrainGenerator = require(script.Parent.TerrainGenerator)
 local ModelExporter = require(script.Parent.ModelExporter)
 local Playtester = require(script.Parent.Playtester)
@@ -12,11 +13,14 @@ local ViewportCapture = require(script.Parent.ViewportCapture)
 local CommandRouter = {}
 CommandRouter.__index = CommandRouter
 
-local function withRecording(name, callback)
+local function withRecording(name, callback, requireRecording)
 	local recording = nil
 	local began = pcall(function()
 		recording = ChangeHistoryService:TryBeginRecording(name)
 	end)
+	if requireRecording and not recording then
+		error("Studio Undo is busy. Finish the current edit and try again.", 0)
+	end
 
 	local ok, result = pcall(callback)
 
@@ -168,6 +172,8 @@ function CommandRouter:handle(name, args)
 		return self:focusInstance(args)
 	elseif name == "studio_visual_probe" then
 		return self:visualProbe(args)
+	elseif name == "map_get_starter" then
+		return MapStarters.getSpec(args)
 	elseif name == "map_apply_scene_spec" or name == "map_create_blockout" then
 		return withRecording("Roblox Studio Bridge Apply SceneSpec", function()
 			self.lastBatchName = "Roblox Studio Bridge Apply SceneSpec"
@@ -208,6 +214,24 @@ function CommandRouter:handle(name, args)
 	end
 
 	error("Unknown command: " .. tostring(name))
+end
+
+function CommandRouter:buildStarter(plan)
+	if not game:GetService("RunService"):IsEdit() then
+		error("Stop the playtest before building a map.", 0)
+	end
+	local params = OverlapParams.new()
+	params.MaxParts = 1
+	-- Leave the supporting surface outside the query when the base sits flush on it.
+	local occupied = workspace:GetPartBoundsInBox(CFrame.new(plan.center), plan.size - Vector3.new(0.02, 0.02, 0.02), params)
+	if occupied[1] then
+		error("Space occupied. Move the center or raise the base.", 0)
+	end
+	return withRecording("Build " .. plan.spec.mapName, function()
+		local result = SceneApplier.apply(plan.spec, false)
+		result.validation = SceneApplier.validate({ rootPath = result.mapRootPath, strictGeometry = true })
+		return result
+	end, true)
 end
 
 function CommandRouter:findInstances(args)

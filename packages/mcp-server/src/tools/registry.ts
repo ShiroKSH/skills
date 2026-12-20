@@ -279,6 +279,26 @@ export function registerBridgeTools(server: McpServer, bridge: StudioBridge, con
   );
 
   server.registerTool(
+    "map_get_starter",
+    {
+      description: "Get an editable SceneSpec and dry-run plan from the connected Studio plugin without placing any parts. Origin is [center X, base Y, center Z] in studs.",
+      inputSchema: {
+        template: z.enum(["Sky Run", "Arena", "Harbor"]),
+        origin: z.tuple([z.number(), z.number(), z.number()]).refine(
+          values => values.every(value => Math.abs(value) <= 10_000),
+          "Coordinates must be within 10000 studs of the origin on each axis"
+        ).default([0, 0, -64]),
+        rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).default(0)
+      },
+      annotations: { readOnlyHint: true }
+    },
+    async (args) => {
+      const sceneSpec = parseSceneSpec(await bridge.sendCommand("map_get_starter", args));
+      return jsonResult({ sceneSpec, plan: planSceneSpec(sceneSpec, config), dryRun: true });
+    }
+  );
+
+  server.registerTool(
     "map_apply_scene_spec",
     {
       description: "Dry-run or apply a SceneSpec map into Workspace/MapDrafts.",

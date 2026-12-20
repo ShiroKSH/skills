@@ -6,7 +6,8 @@ local toolbar = plugin:CreateToolbar("Roblox Studio Bridge")
 local button = toolbar:CreateButton(
 	"Roblox Studio Bridge",
 	"Open Roblox Studio Bridge",
-	"rbxasset://textures/StudioSharedUI/places.png"
+	"rbxasset://textures/StudioSharedUI/places.png",
+	"Studio Bridge"
 )
 
 local ui = Ui.new(plugin, button)
@@ -27,6 +28,10 @@ end)
 
 ui:onUndo(function()
 	router:undoLastBatch()
+end)
+
+ui:onBuildMap(function(plan)
+	return router:buildStarter(plan)
 end)
 
 plugin.Unloading:Connect(function()

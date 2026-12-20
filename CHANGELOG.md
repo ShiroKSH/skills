@@ -2,6 +2,7 @@
 
 ## 0.2.4 - Unreleased
 
+- Preview, rotate and build Sky Run, Arena and Harbor in Studio with one Undo step, or request their editable SceneSpecs through `map_get_starter`. Repeated builds get distinct paths even within the same second.
 - Fix the empty entry Script in the v0.2.3 Studio plugin so the toolbar and panel can load. Thanks to @KalebMB for reporting #29.
 
 ## 0.2.3 - 2026-10-21

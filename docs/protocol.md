@@ -66,6 +66,7 @@ Expired commands are removed from the server queue and rejected by the plugin be
 - `studio_export_model`
 - `studio_capture_viewport`
 - `studio_run_test`
+- `map_get_starter`
 - `map_apply_scene_spec`
 - `terrain_generate`
 - `map_create_blockout`
@@ -93,6 +94,18 @@ Symbolic artifact directories are rejected before permission changes or file cre
 The bridge creates a temporary server runner, starts the native Studio test, returns `{ok,result}` or `{ok:false,error}`, and removes the runner from edit mode afterward. Failed tests also set the MCP `isError` flag. A test-server deadline and an edit-side Stop watchdog handle timeouts. These are not an operating-system hard kill. A frozen Studio process can still require a restart.
 
 Run reviewed project code only. Tests and the place's existing scripts execute with ordinary game-script access, including any enabled persistent or external services. The managed-root check restricts test selection, not runtime behavior. Simulation changes are discarded when the test ends, but DataStore and external writes are not rolled back. Legacy `studio_start_playtest` and `studio_stop_playtest` keep their manual-action response for compatibility.
+
+## Map starters
+
+`map_get_starter` asks the connected Studio plugin for one of the panel's templates. The result contains `sceneSpec`, `plan` and `dryRun: true`. The request creates no Studio instances or map files.
+
+```json
+{ "template": "Arena", "origin": [128, 0, -64], "rotation": 90 }
+```
+
+Choose `Sky Run`, `Arena` or `Harbor`. The optional origin is [center X, base Y, center Z] in studs, defaults to [0, 0, -64] and accepts values from -10000 to 10000 per axis. Rotation around Y defaults to 0 and accepts 0, 90, 180 or 270 degrees.
+
+Edit the returned spec, then dry-run it with `map_apply_scene_spec`. Inspect the target area before applying. The panel checks for queryable parts inside the build bounds. The MCP dry run checks the spec and configured limits without querying the place for obstructions.
 
 ## SceneSpec build flow
 

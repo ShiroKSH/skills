@@ -2,6 +2,8 @@
 
 ## 0.2.4 - Unreleased
 
+- Fix the empty entry Script in the v0.2.3 Studio plugin so the toolbar and panel can load. Thanks to @KalebMB for reporting #29.
+
 ## 0.2.3 - 2026-10-21
 
 - Export managed map roots as private native Roblox models with size limits, unique filenames, and binary log redaction.

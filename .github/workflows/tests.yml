@@ -20,3 +20,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm run validate:skill
+      - uses: CompeyDev/setup-rokit@b6ae4cc687c3e594f679977282191d4719daaf17 # v0.2.2
+        with:
+          version: v1.2.0
+      - run: npm run test:plugin
